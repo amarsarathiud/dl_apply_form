@@ -76,18 +76,15 @@ body {
   color: var(--text-body);
   line-height: 1.6;
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 40px 20px;
+  padding: 40px 0;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Dribbble Showcase Container */
 .showcase-container {
-  width: 100% !important;
+  width: 92% !important;
   max-width: 960px !important;
-  margin: 0 auto;
+  margin: 0 auto !important;
   overflow-x: hidden !important;
   box-sizing: border-box !important;
 }
@@ -323,11 +320,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 36px;
+  padding: 14px 24px;
   background-color: rgba(248, 250, 252, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-light);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
 }
 
 .nav-item {

@@ -247,10 +247,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const isAllValid = vName && vMob && vMail && vDob && vBlood && vBlock && vVill && vPO && vPin && vPanNum && vDocId && vPanDoc && vPhotoDoc && vSignDoc && vPaymentDoc && isDecChecked;
 
     if (!isAllValid && firstInvalidEl) {
-      const elRect = firstInvalidEl.getBoundingClientRect();
-      const absoluteTop = elRect.top + window.pageYOffset;
-      const targetY = absoluteTop - 140; // Leave comfortable space below sticky header
-      window.scrollTo({ top: Math.max(0, targetY), left: 0, behavior: 'smooth' });
+      const sectionEl = firstInvalidEl.closest('.form-section') || firstInvalidEl;
+      const elRect = sectionEl.getBoundingClientRect();
+      const currentY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      const targetY = Math.max(0, currentY + elRect.top - 100);
+
+      window.scrollTo({ top: targetY, left: 0, behavior: 'smooth' });
 
       let missingMsg = 'Please complete all required fields and file uploads.';
       if (!vName) missingMsg = 'Please enter full name as per ID proof.';
