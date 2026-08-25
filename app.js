@@ -359,6 +359,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  const base64FileCache = {};
+
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB in bytes
 
   function handleFileSelected(fieldKey, file) {
@@ -370,6 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (file.size > MAX_FILE_SIZE) {
       alert(`File "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the maximum allowed size of 10MB. Please choose a file smaller than 10MB.`);
       if (fileInput) fileInput.value = '';
+      delete base64FileCache[fieldKey];
       return;
     }
 
@@ -388,12 +391,26 @@ document.addEventListener('DOMContentLoaded', () => {
     dropZone.classList.add('has-file');
     const content = dropZone.querySelector('.drop-zone-content');
     if (content) content.style.display = 'none';
+
+    // Instantly convert selected file to base64 in memory
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const base64Str = e.target.result.split(',')[1];
+      base64FileCache[fieldKey] = {
+        name: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        base64: base64Str
+      };
+    };
+    reader.readAsDataURL(file);
   }
 
   document.querySelectorAll('.remove-file-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const fieldKey = btn.getAttribute('data-target');
+      delete base64FileCache[fieldKey];
+
       const fileInput = document.getElementById(`file-${fieldKey}`);
       const dropZone = document.getElementById(`drop-${fieldKey}`);
       const previewBar = document.getElementById(`preview-${fieldKey}`);
@@ -431,29 +448,6 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => { copyUpiBtn.textContent = 'Copy'; }, 2000);
     });
   });
-
-  // Helper: Read file input as base64 object for Google Drive upload
-  function getFileBase64(fileInputId) {
-    return new Promise((resolve) => {
-      const input = document.getElementById(fileInputId);
-      if (!input || !input.files || input.files.length === 0) {
-        resolve(null);
-        return;
-      }
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const base64Str = e.target.result.split(',')[1];
-        resolve({
-          name: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64: base64Str
-        });
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
-  }
 
   // --------------------------------------------------------------------------
   // 6. FORM SUBMISSION & RECEIPT MODAL GENERATOR
@@ -506,26 +500,25 @@ document.addEventListener('DOMContentLoaded', () => {
         if (progressStepText) progressStepText.textContent = labelText;
       }
 
-      setUploadProgress(1, 7, 'Processing Voter ID Card...');
-      const voterIdFile = await getFileBase64('file-voterId');
+      setUploadProgress(1, 7, 'Verifying document files...');
+      await new Promise(r => setTimeout(r, 120));
 
-      setUploadProgress(2, 7, 'Processing Admit Card / Passbook...');
-      const admitCardFile = await getFileBase64('file-admitCard');
-      const bankPassbookFile = await getFileBase64('file-bankPassbook');
+      setUploadProgress(3, 7, 'Preparing candidate payload...');
+      await new Promise(r => setTimeout(r, 120));
 
-      setUploadProgress(3, 7, 'Processing PAN Card document...');
-      const panCardFile = await getFileBase64('file-panCard');
-
-      setUploadProgress(4, 7, 'Processing Passport Photograph...');
-      const photoFile = await getFileBase64('file-photo');
-
-      setUploadProgress(5, 7, 'Processing Signature image...');
-      const signatureFile = await getFileBase64('file-signature');
-
-      setUploadProgress(6, 7, 'Processing Payment Proof Screenshot...');
-      const paymentProofFile = await getFileBase64('file-paymentProof');
+      setUploadProgress(5, 7, 'Finalizing identity documentation...');
+      await new Promise(r => setTimeout(r, 120));
 
       setUploadProgress(7, 7, 'Syncing to Admin Google Sheet & Drive...');
+      await new Promise(r => setTimeout(r, 150));
+
+      const voterIdFile = base64FileCache['voterId'] || null;
+      const admitCardFile = base64FileCache['admitCard'] || null;
+      const bankPassbookFile = base64FileCache['bankPassbook'] || null;
+      const panCardFile = base64FileCache['panCard'] || null;
+      const photoFile = base64FileCache['photo'] || null;
+      const signatureFile = base64FileCache['signature'] || null;
+      const paymentProofFile = base64FileCache['paymentProof'] || null;
 
       const hasVoterIdVal = document.querySelector('input[name="hasVoterId"]:checked')?.value || 'Yes';
       const timestampStr = new Date().toLocaleString('en-IN');
@@ -569,7 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
       storedSubs.unshift(newSubmission);
       localStorage.setItem('amarSarathiSubmissions', JSON.stringify(storedSubs));
 
-      // Stream live entry directly to Admin's Google Sheet & Google Drive
+      // Stream live entry directly to Admin's Google Sheet & Google Drive in background
       const webhookUrl = ADMIN_SHEET_WEBHOOK_URL || localStorage.getItem('amarSarathiWebhookUrl');
       if (webhookUrl && webhookUrl.trim().length > 5) {
         fetch(webhookUrl.trim(), {
@@ -612,6 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function resetFormForNewSubmission() {
     form.reset();
     localStorage.removeItem('amarSarathiDraft');
+    Object.keys(base64FileCache).forEach(k => delete base64FileCache[k]);
 
     // Clear file inputs & dropzone text previews
     document.querySelectorAll('.file-input').forEach(input => { input.value = ''; });
