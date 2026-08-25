@@ -784,32 +784,6 @@
     </div>
   </div>
 
-  <!-- DOCUMENT UPLOAD PROGRESS MODAL OVERLAY -->
-  <div class="modal-overlay hidden" id="uploadProgressModal">
-    <div class="modal-card" style="max-width: 460px; text-align: center; padding: 36px 24px;">
-      <div style="width: 60px; height: 60px; border-radius: 50%; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
-        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-      </div>
-      <h3 style="margin-bottom: 8px; font-size: 1.3rem; color: #0f172a;">Uploading & Processing Documents</h3>
-      <p id="uploadProgressStepText" style="color: #64748b; font-size: 0.9rem; margin-bottom: 24px; min-height: 40px; display: flex; align-items: center; justify-content: center;">
-        Preparing candidate files for secure Google Drive storage...
-      </p>
-
-      <div style="background: #e2e8f0; height: 14px; border-radius: 7px; overflow: hidden; margin-bottom: 12px; position: relative;">
-        <div id="uploadProgressBarFill" style="background: linear-gradient(90deg, #ea580c, #f97316); width: 0%; height: 100%; transition: width 0.3s ease; border-radius: 7px;"></div>
-      </div>
-
-      <div style="display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 700; color: #334155;">
-        <span id="uploadProgressPercent">0%</span>
-        <span id="uploadProgressCount">0 / 7 Files</span>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div class="toast hidden" id="toastMsg">Draft progress auto-saved!</div>
 

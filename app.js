@@ -247,8 +247,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const isAllValid = vName && vMob && vMail && vDob && vBlood && vBlock && vVill && vPO && vPin && vPanNum && vDocId && vPanDoc && vPhotoDoc && vSignDoc && vPaymentDoc && isDecChecked;
 
     if (!isAllValid && firstInvalidEl) {
-      firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (typeof firstInvalidEl.focus === 'function') firstInvalidEl.focus();
+      const elRect = firstInvalidEl.getBoundingClientRect();
+      const absoluteTop = elRect.top + window.pageYOffset;
+      const targetY = absoluteTop - 140; // Leave comfortable space below sticky header
+      window.scrollTo({ top: Math.max(0, targetY), left: 0, behavior: 'smooth' });
 
       let missingMsg = 'Please complete all required fields and file uploads.';
       if (!vName) missingMsg = 'Please enter full name as per ID proof.';
@@ -392,17 +394,57 @@ document.addEventListener('DOMContentLoaded', () => {
     const content = dropZone.querySelector('.drop-zone-content');
     if (content) content.style.display = 'none';
 
-    // Instantly convert selected file to base64 in memory
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const base64Str = e.target.result.split(',')[1];
-      base64FileCache[fieldKey] = {
-        name: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        base64: base64Str
+    // Instantly process selected file to base64 in memory (compress images for Apps Script payload limits)
+    if (file.type && file.type.startsWith('image/')) {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const maxDim = 1200;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const base64Str = compressedDataUrl.split(',')[1];
+        base64FileCache[fieldKey] = {
+          name: file.name.replace(/\.[^/.]+$/, '') + '.jpg',
+          mimeType: 'image/jpeg',
+          base64: base64Str
+        };
       };
-    };
-    reader.readAsDataURL(file);
+      img.onerror = () => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          base64FileCache[fieldKey] = { name: file.name, mimeType: file.type || 'application/octet-stream', base64: e.target.result.split(',')[1] };
+        };
+        reader.readAsDataURL(file);
+      };
+      img.src = url;
+    } else {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const base64Str = e.target.result.split(',')[1];
+        base64FileCache[fieldKey] = {
+          name: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64: base64Str
+        };
+      };
+      reader.readAsDataURL(file);
+    }
   }
 
   document.querySelectorAll('.remove-file-btn').forEach(btn => {
@@ -449,15 +491,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  let isSubmitting = false;
+
   // --------------------------------------------------------------------------
   // 6. FORM SUBMISSION & RECEIPT MODAL GENERATOR
   // --------------------------------------------------------------------------
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    if (isSubmitting) return;
+
     if (!validateEntireForm()) {
       return;
     }
+
+    isSubmitting = true;
 
     const submitBtn = document.getElementById('submitAppBtn');
     if (submitBtn) {
@@ -475,7 +523,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       document.getElementById('recAppNum').textContent = randomRef;
       document.getElementById('recName').textContent = fullNameInput.value || 'N/A';
-      document.getElementById('recMobile').textContent = '+91 ' + (mobileInput.value || 'N/A');
+      document.getElementById('recMobile').textContent = (mobileInput.value ? '+91 ' + mobileInput.value : 'N/A');
       document.getElementById('recDob').textContent = dobInput.value || 'N/A';
       document.getElementById('recBlood').textContent = bloodGroupInput.value || 'N/A';
       document.getElementById('recBlock').textContent = blockInput.value || 'N/A';
@@ -483,34 +531,9 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('recFee').textContent = '₹' + vehiclePrice;
       document.getElementById('recDate').textContent = dateStr;
 
-      // Open upload progress modal
-      const progressModal = document.getElementById('uploadProgressModal');
-      const progressFill = document.getElementById('uploadProgressBarFill');
-      const progressStepText = document.getElementById('uploadProgressStepText');
-      const progressPercent = document.getElementById('uploadProgressPercent');
-      const progressCount = document.getElementById('uploadProgressCount');
-
-      if (progressModal) progressModal.classList.remove('hidden');
-
-      function setUploadProgress(step, total, labelText) {
-        const percent = Math.round((step / total) * 100);
-        if (progressFill) progressFill.style.width = percent + '%';
-        if (progressPercent) progressPercent.textContent = percent + '%';
-        if (progressCount) progressCount.textContent = `${step} / ${total} Files`;
-        if (progressStepText) progressStepText.textContent = labelText;
-      }
-
-      setUploadProgress(1, 7, 'Verifying document files...');
-      await new Promise(r => setTimeout(r, 120));
-
-      setUploadProgress(3, 7, 'Preparing candidate payload...');
-      await new Promise(r => setTimeout(r, 120));
-
-      setUploadProgress(5, 7, 'Finalizing identity documentation...');
-      await new Promise(r => setTimeout(r, 120));
-
-      setUploadProgress(7, 7, 'Syncing to Admin Google Sheet & Drive...');
-      await new Promise(r => setTimeout(r, 150));
+      // IMMEDIATELY OPEN APPLICATION RECEIPT MODAL IN 0 MILLISECONDS!
+      receiptModal.classList.remove('hidden');
+      localStorage.removeItem('amarSarathiDraft');
 
       const voterIdFile = base64FileCache['voterId'] || null;
       const admitCardFile = base64FileCache['admitCard'] || null;
@@ -527,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
         appNum: randomRef,
         timestamp: timestampStr,
         fullName: fullNameInput.value,
-        mobile: '+91 ' + mobileInput.value,
+        mobile: mobileInput.value, // Plain 10 digits without leading '+' formula sign
         email: emailInput.value,
         dob: dobInput.value,
         bloodGroup: bloodGroupInput.value,
@@ -573,30 +596,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }).then(() => console.log('Successfully posted live entry to Admin Google Sheet!'))
           .catch(err => console.log('Admin Google Sheet post note:', err));
       }
-
-      if (progressModal) progressModal.classList.add('hidden');
-      receiptModal.classList.remove('hidden');
-      localStorage.removeItem('amarSarathiDraft');
     } catch (err) {
       console.error('Submission error:', err);
       showToast('⚠️ Submission error: ' + err.message);
     } finally {
-      if (progressModal) progressModal.classList.add('hidden');
+      isSubmitting = false;
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Submit Complete Application`;
-      }
-    }
-  });
-
-  // Attach explicit click listener on submit button
-  const submitAppBtn = document.getElementById('submitAppBtn');
-  submitAppBtn?.addEventListener('click', (e) => {
-    if (form) {
-      if (typeof form.requestSubmit === 'function') {
-        form.requestSubmit();
-      } else {
-        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
       }
     }
   });
@@ -639,7 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Hide receipt modal & scroll to top
     receiptModal.classList.add('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     showToast('Ready for new application submission!');
   }
 

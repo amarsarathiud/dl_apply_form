@@ -58,10 +58,16 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+  width: 100% !important;
 }
 
 body {
   font-family: var(--font-main);
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+  width: 100% !important;
   background-color: var(--bg-showcase);
   background-image: 
     radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.08) 0px, transparent 50%),
@@ -79,9 +85,11 @@ body {
 
 /* Dribbble Showcase Container */
 .showcase-container {
-  width: 100%;
-  max-width: 960px;
+  width: 100% !important;
+  max-width: 960px !important;
   margin: 0 auto;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
 }
 
 .showcase-header {
