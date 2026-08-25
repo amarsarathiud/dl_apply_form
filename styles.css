@@ -690,6 +690,8 @@ body {
   height: 100%;
   opacity: 0;
   cursor: pointer;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 .drop-zone-content {
@@ -697,6 +699,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  pointer-events: none;
 }
 
 .upload-icon-circle {
@@ -758,6 +761,8 @@ body {
 }
 
 .remove-file-btn {
+  position: relative;
+  z-index: 30;
   background: #fee2e2;
   color: var(--danger);
   border: none;

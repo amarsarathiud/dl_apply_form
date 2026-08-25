@@ -189,61 +189,86 @@ document.addEventListener('DOMContentLoaded', () => {
     const vPanNum = validateField(panInput, /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'err-panNumber');
     if (!vPanNum && !firstInvalidEl) firstInvalidEl = panInput;
 
-    const selectedVoterIdOpt = document.querySelector('input[name="hasVoterId"]:checked')?.value;
+    const selectedVoterIdOpt = document.querySelector('input[name="hasVoterId"]:checked')?.value || 'Yes';
     let vDocId = true;
 
     if (selectedVoterIdOpt === 'Yes') {
-      vDocId = fileVoterId.files.length > 0;
+      const fileVoter = document.getElementById('file-voterId');
+      vDocId = !!(fileVoter && fileVoter.files && fileVoter.files.length > 0);
       if (!vDocId && !firstInvalidEl) firstInvalidEl = document.getElementById('drop-voterId');
     } else {
       const fileAdmit = document.getElementById('file-admitCard');
       const filePass = document.getElementById('file-bankPassbook');
-      vDocId = (fileAdmit.files.length > 0) || (filePass.files.length > 0);
+      vDocId = !!((fileAdmit && fileAdmit.files && fileAdmit.files.length > 0) || (filePass && filePass.files && filePass.files.length > 0));
       if (!vDocId && !firstInvalidEl) firstInvalidEl = document.getElementById('drop-admitCard');
     }
 
     const filePanCard = document.getElementById('file-panCard');
     const filePhoto = document.getElementById('file-photo');
     const fileSignature = document.getElementById('file-signature');
+    const filePayment = document.getElementById('file-paymentProof');
 
-    const vPanDoc = filePanCard.files.length > 0;
-    const vPhotoDoc = filePhoto.files.length > 0;
-    const vSignDoc = fileSignature.files.length > 0;
+    const vPanDoc = !!(filePanCard && filePanCard.files && filePanCard.files.length > 0);
+    const vPhotoDoc = !!(filePhoto && filePhoto.files && filePhoto.files.length > 0);
+    const vSignDoc = !!(fileSignature && fileSignature.files && fileSignature.files.length > 0);
+    const vPaymentDoc = !!(filePayment && filePayment.files && filePayment.files.length > 0);
 
     if (!vPanDoc) {
-      document.getElementById('err-panCard').style.display = 'block';
+      const errPan = document.getElementById('err-panCard');
+      if (errPan) errPan.style.display = 'block';
       if (!firstInvalidEl) firstInvalidEl = document.getElementById('drop-panCard');
     }
     if (!vPhotoDoc) {
-      document.getElementById('err-photo').style.display = 'block';
+      const errPhoto = document.getElementById('err-photo');
+      if (errPhoto) errPhoto.style.display = 'block';
       if (!firstInvalidEl) firstInvalidEl = document.getElementById('drop-photo');
     }
     if (!vSignDoc) {
-      document.getElementById('err-signature').style.display = 'block';
+      const errSign = document.getElementById('err-signature');
+      if (errSign) errSign.style.display = 'block';
       if (!firstInvalidEl) firstInvalidEl = document.getElementById('drop-signature');
     }
-
-    // Section 4 checks
-    const filePayment = document.getElementById('file-paymentProof');
-    const vPaymentDoc = filePayment.files.length > 0;
     if (!vPaymentDoc) {
-      document.getElementById('err-paymentProof').style.display = 'block';
+      const errPay = document.getElementById('err-paymentProof');
+      if (errPay) errPay.style.display = 'block';
       if (!firstInvalidEl) firstInvalidEl = document.getElementById('drop-paymentProof');
     }
 
-    if (!declarationCheck.checked) {
-      document.getElementById('err-declarationCheck').style.display = 'block';
+    const isDecChecked = declarationCheck ? declarationCheck.checked : true;
+    if (!isDecChecked) {
+      const errDec = document.getElementById('err-declarationCheck');
+      if (errDec) errDec.style.display = 'block';
       if (!firstInvalidEl) firstInvalidEl = declarationCheck;
     } else {
-      document.getElementById('err-declarationCheck').style.display = 'none';
+      const errDec = document.getElementById('err-declarationCheck');
+      if (errDec) errDec.style.display = 'none';
     }
 
-    const isAllValid = vName && vMob && vMail && vDob && vBlood && vBlock && vVill && vPO && vPin && vPanNum && vDocId && vPanDoc && vPhotoDoc && vSignDoc && vPaymentDoc && declarationCheck.checked;
+    const isAllValid = vName && vMob && vMail && vDob && vBlood && vBlock && vVill && vPO && vPin && vPanNum && vDocId && vPanDoc && vPhotoDoc && vSignDoc && vPaymentDoc && isDecChecked;
 
     if (!isAllValid && firstInvalidEl) {
       firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (typeof firstInvalidEl.focus === 'function') firstInvalidEl.focus();
-      showToast('Please fix the highlighted errors before submitting.');
+
+      let missingMsg = 'Please complete all required fields and file uploads.';
+      if (!vName) missingMsg = 'Please enter full name as per ID proof.';
+      else if (!vMob) missingMsg = 'Please enter valid 10-digit mobile number.';
+      else if (!vMail) missingMsg = 'Please enter valid email address.';
+      else if (!vDob) missingMsg = 'Please select date of birth.';
+      else if (!vBlood) missingMsg = 'Please select blood group.';
+      else if (!vBlock) missingMsg = 'Please enter Block / Municipality.';
+      else if (!vVill) missingMsg = 'Please enter Village / Ward.';
+      else if (!vPO) missingMsg = 'Please enter Post Office.';
+      else if (!vPin) missingMsg = 'Please enter 6-digit PIN code.';
+      else if (!vPanNum) missingMsg = 'Please enter valid PAN number (e.g. ABCDE1234F).';
+      else if (!vDocId) missingMsg = selectedVoterIdOpt === 'Yes' ? 'Please upload Voter ID Card.' : 'Please upload Admit Card or Passbook.';
+      else if (!vPanDoc) missingMsg = 'Please upload PAN Card document.';
+      else if (!vPhotoDoc) missingMsg = 'Please upload Passport Photo.';
+      else if (!vSignDoc) missingMsg = 'Please upload Signature image.';
+      else if (!vPaymentDoc) missingMsg = 'Please upload Payment Proof Screenshot.';
+      else if (!isDecChecked) missingMsg = 'Please check the declaration box before submitting.';
+
+      showToast(`⚠️ ${missingMsg}`);
     }
 
     return isAllValid;
@@ -440,89 +465,147 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const randomRef = 'ASUD-2026-' + Math.floor(10000 + Math.random() * 90000);
-    const selectedVehicle = document.querySelector('input[name="vehicleType"]:checked');
-    const vehicleName = selectedVehicle.value === 'MCWG' ? 'MCWG (Two Wheeler)' : 'MCWG + LMV (Two + Four Wheeler)';
-    const vehiclePrice = selectedVehicle.getAttribute('data-price');
-    const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-    document.getElementById('recAppNum').textContent = randomRef;
-    document.getElementById('recName').textContent = fullNameInput.value || 'N/A';
-    document.getElementById('recMobile').textContent = '+91 ' + (mobileInput.value || 'N/A');
-    document.getElementById('recDob').textContent = dobInput.value || 'N/A';
-    document.getElementById('recBlood').textContent = bloodGroupInput.value || 'N/A';
-    document.getElementById('recBlock').textContent = blockInput.value || 'N/A';
-    document.getElementById('recVehicle').textContent = vehicleName;
-    document.getElementById('recFee').textContent = '₹' + vehiclePrice;
-    document.getElementById('recDate').textContent = dateStr;
-
-    // Read all uploaded files as base64 for Google Drive storage
-    const [voterIdFile, admitCardFile, bankPassbookFile, panCardFile, photoFile, signatureFile, paymentProofFile] = await Promise.all([
-      getFileBase64('file-voterId'),
-      getFileBase64('file-admitCard'),
-      getFileBase64('file-bankPassbook'),
-      getFileBase64('file-panCard'),
-      getFileBase64('file-photo'),
-      getFileBase64('file-signature'),
-      getFileBase64('file-paymentProof')
-    ]);
-
-    const hasVoterIdVal = document.querySelector('input[name="hasVoterId"]:checked')?.value || 'Yes';
-    const timestampStr = new Date().toLocaleString('en-IN');
-
-    const newSubmission = {
-      appNum: randomRef,
-      timestamp: timestampStr,
-      fullName: fullNameInput.value,
-      mobile: '+91 ' + mobileInput.value,
-      email: emailInput.value,
-      dob: dobInput.value,
-      bloodGroup: bloodGroupInput.value,
-      block: blockInput.value,
-      village: villageInput.value,
-      postOffice: postOfficeInput.value,
-      pin: pinCodeInput.value,
-      hasVoterId: hasVoterIdVal,
-      voterIdDoc: voterIdFile?.name || (hasVoterIdVal === 'Yes' ? 'Uploaded' : 'N/A'),
-      admitCardDoc: admitCardFile?.name || (hasVoterIdVal === 'No' ? 'Uploaded' : 'N/A'),
-      bankPassbookDoc: bankPassbookFile?.name || 'N/A',
-      pan: panInput.value,
-      panDoc: panCardFile?.name || 'Uploaded',
-      photoDoc: photoFile?.name || 'Uploaded',
-      signatureDoc: signatureFile?.name || 'Uploaded',
-      vehicleType: vehicleName,
-      paymentProofDoc: paymentProofFile?.name || 'Uploaded',
-      fee: '₹' + vehiclePrice,
-      date: dateStr,
-      // Base64 file objects for Apps Script Google Drive Storage
-      voterIdFile: voterIdFile,
-      admitCardFile: admitCardFile,
-      bankPassbookFile: bankPassbookFile,
-      panCardFile: panCardFile,
-      photoFile: photoFile,
-      signatureFile: signatureFile,
-      paymentProofFile: paymentProofFile
-    };
-
-    // Save to localStorage Submissions list
-    const storedSubs = JSON.parse(localStorage.getItem('amarSarathiSubmissions') || '[]');
-    storedSubs.unshift(newSubmission);
-    localStorage.setItem('amarSarathiSubmissions', JSON.stringify(storedSubs));
-
-    // Stream live entry directly to Admin's Google Sheet & Google Drive
-    const webhookUrl = ADMIN_SHEET_WEBHOOK_URL || localStorage.getItem('amarSarathiWebhookUrl');
-    if (webhookUrl && webhookUrl.trim().length > 5) {
-      fetch(webhookUrl.trim(), {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(newSubmission)
-      }).then(() => console.log('Successfully posted live entry to Admin Google Sheet!'))
-        .catch(err => console.log('Admin Google Sheet post note:', err));
+    const submitBtn = document.getElementById('submitAppBtn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `⌛ Submitting Application...`;
     }
 
-    receiptModal.classList.remove('hidden');
-    localStorage.removeItem('amarSarathiDraft');
+    try {
+      const randomRef = 'ASUD-2026-' + Math.floor(10000 + Math.random() * 90000);
+      const selectedVehicle = document.querySelector('input[name="vehicleType"]:checked');
+      const vehicleVal = selectedVehicle ? selectedVehicle.value : 'MCWG';
+      const vehiclePrice = selectedVehicle ? selectedVehicle.getAttribute('data-price') : '440';
+      const vehicleName = vehicleVal === 'MCWG' ? 'MCWG (Two Wheeler)' : 'MCWG + LMV (Two + Four Wheeler)';
+      const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      document.getElementById('recAppNum').textContent = randomRef;
+      document.getElementById('recName').textContent = fullNameInput.value || 'N/A';
+      document.getElementById('recMobile').textContent = '+91 ' + (mobileInput.value || 'N/A');
+      document.getElementById('recDob').textContent = dobInput.value || 'N/A';
+      document.getElementById('recBlood').textContent = bloodGroupInput.value || 'N/A';
+      document.getElementById('recBlock').textContent = blockInput.value || 'N/A';
+      document.getElementById('recVehicle').textContent = vehicleName;
+      document.getElementById('recFee').textContent = '₹' + vehiclePrice;
+      document.getElementById('recDate').textContent = dateStr;
+
+      // Open upload progress modal
+      const progressModal = document.getElementById('uploadProgressModal');
+      const progressFill = document.getElementById('uploadProgressBarFill');
+      const progressStepText = document.getElementById('uploadProgressStepText');
+      const progressPercent = document.getElementById('uploadProgressPercent');
+      const progressCount = document.getElementById('uploadProgressCount');
+
+      if (progressModal) progressModal.classList.remove('hidden');
+
+      function setUploadProgress(step, total, labelText) {
+        const percent = Math.round((step / total) * 100);
+        if (progressFill) progressFill.style.width = percent + '%';
+        if (progressPercent) progressPercent.textContent = percent + '%';
+        if (progressCount) progressCount.textContent = `${step} / ${total} Files`;
+        if (progressStepText) progressStepText.textContent = labelText;
+      }
+
+      setUploadProgress(1, 7, 'Processing Voter ID Card...');
+      const voterIdFile = await getFileBase64('file-voterId');
+
+      setUploadProgress(2, 7, 'Processing Admit Card / Passbook...');
+      const admitCardFile = await getFileBase64('file-admitCard');
+      const bankPassbookFile = await getFileBase64('file-bankPassbook');
+
+      setUploadProgress(3, 7, 'Processing PAN Card document...');
+      const panCardFile = await getFileBase64('file-panCard');
+
+      setUploadProgress(4, 7, 'Processing Passport Photograph...');
+      const photoFile = await getFileBase64('file-photo');
+
+      setUploadProgress(5, 7, 'Processing Signature image...');
+      const signatureFile = await getFileBase64('file-signature');
+
+      setUploadProgress(6, 7, 'Processing Payment Proof Screenshot...');
+      const paymentProofFile = await getFileBase64('file-paymentProof');
+
+      setUploadProgress(7, 7, 'Syncing to Admin Google Sheet & Drive...');
+
+      const hasVoterIdVal = document.querySelector('input[name="hasVoterId"]:checked')?.value || 'Yes';
+      const timestampStr = new Date().toLocaleString('en-IN');
+
+      const newSubmission = {
+        appNum: randomRef,
+        timestamp: timestampStr,
+        fullName: fullNameInput.value,
+        mobile: '+91 ' + mobileInput.value,
+        email: emailInput.value,
+        dob: dobInput.value,
+        bloodGroup: bloodGroupInput.value,
+        block: blockInput.value,
+        village: villageInput.value,
+        postOffice: postOfficeInput.value,
+        pin: pinCodeInput.value,
+        hasVoterId: hasVoterIdVal,
+        voterIdDoc: voterIdFile?.name || (hasVoterIdVal === 'Yes' ? 'Uploaded' : 'N/A'),
+        admitCardDoc: admitCardFile?.name || (hasVoterIdVal === 'No' ? 'Uploaded' : 'N/A'),
+        bankPassbookDoc: bankPassbookFile?.name || 'N/A',
+        pan: panInput.value,
+        panDoc: panCardFile?.name || 'Uploaded',
+        photoDoc: photoFile?.name || 'Uploaded',
+        signatureDoc: signatureFile?.name || 'Uploaded',
+        vehicleType: vehicleName,
+        paymentProofDoc: paymentProofFile?.name || 'Uploaded',
+        fee: '₹' + vehiclePrice,
+        date: dateStr,
+        // Base64 file objects for Apps Script Google Drive Storage
+        voterIdFile: voterIdFile,
+        admitCardFile: admitCardFile,
+        bankPassbookFile: bankPassbookFile,
+        panCardFile: panCardFile,
+        photoFile: photoFile,
+        signatureFile: signatureFile,
+        paymentProofFile: paymentProofFile
+      };
+
+      // Save to localStorage Submissions list
+      const storedSubs = JSON.parse(localStorage.getItem('amarSarathiSubmissions') || '[]');
+      storedSubs.unshift(newSubmission);
+      localStorage.setItem('amarSarathiSubmissions', JSON.stringify(storedSubs));
+
+      // Stream live entry directly to Admin's Google Sheet & Google Drive
+      const webhookUrl = ADMIN_SHEET_WEBHOOK_URL || localStorage.getItem('amarSarathiWebhookUrl');
+      if (webhookUrl && webhookUrl.trim().length > 5) {
+        fetch(webhookUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(newSubmission)
+        }).then(() => console.log('Successfully posted live entry to Admin Google Sheet!'))
+          .catch(err => console.log('Admin Google Sheet post note:', err));
+      }
+
+      if (progressModal) progressModal.classList.add('hidden');
+      receiptModal.classList.remove('hidden');
+      localStorage.removeItem('amarSarathiDraft');
+    } catch (err) {
+      console.error('Submission error:', err);
+      showToast('⚠️ Submission error: ' + err.message);
+    } finally {
+      if (progressModal) progressModal.classList.add('hidden');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Submit Complete Application`;
+      }
+    }
+  });
+
+  // Attach explicit click listener on submit button
+  const submitAppBtn = document.getElementById('submitAppBtn');
+  submitAppBtn?.addEventListener('click', (e) => {
+    if (form) {
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    }
   });
 
   // Modal Close & Reset Form for Consecutive Submissions
