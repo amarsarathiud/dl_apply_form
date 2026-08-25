@@ -42,6 +42,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const vehicleCardMcwg = document.getElementById('vcard-mcwg');
   const vehicleCardMcwgLmv = document.getElementById('vcard-mcwglmv');
 
+  // --------------------------------------------------------------------------
+  // ADMIN GOOGLE SHEETS & DRIVE WEBHOOK CONFIGURATION
+  // --------------------------------------------------------------------------
+  const ADMIN_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxcRyOWTcBcYcMCvuQRZSKN6eVbgu3l9QiKrHWNCgYxaN0jowUuz7rVeCHi3TierrImOA/exec';
+
   // Modal Elements
   const receiptModal = document.getElementById('receiptModal');
   const closeModalBtn = document.getElementById('closeModalBtn');
@@ -504,15 +509,16 @@ document.addEventListener('DOMContentLoaded', () => {
     storedSubs.unshift(newSubmission);
     localStorage.setItem('amarSarathiSubmissions', JSON.stringify(storedSubs));
 
-    // Stream live to Google Sheet if Webhook URL exists
-    const webhookUrl = localStorage.getItem('amarSarathiWebhookUrl');
-    if (webhookUrl) {
-      fetch(webhookUrl, {
+    // Stream live entry directly to Admin's Google Sheet & Google Drive
+    const webhookUrl = ADMIN_SHEET_WEBHOOK_URL || localStorage.getItem('amarSarathiWebhookUrl');
+    if (webhookUrl && webhookUrl.trim().length > 5) {
+      fetch(webhookUrl.trim(), {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify(newSubmission)
-      }).catch(err => console.log('Google Sheet webhook post note:', err));
+      }).then(() => console.log('Successfully posted live entry to Admin Google Sheet!'))
+        .catch(err => console.log('Admin Google Sheet post note:', err));
     }
 
     receiptModal.classList.remove('hidden');
