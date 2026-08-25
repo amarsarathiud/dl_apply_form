@@ -95,10 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. REAL-TIME INPUT VALIDATION & FORMATTING
   // --------------------------------------------------------------------------
   
-  // Format Mobile Number to 10 digits
+  // Format Mobile Number to 10 digits (no starting digit restriction)
   mobileInput.addEventListener('input', (e) => {
     e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
-    validateField(mobileInput, /^[6-9]\d{9}$/, 'err-mobileNumber');
+    validateField(mobileInput, /^\d{10}$/, 'err-mobileNumber');
     autoSaveDraft();
   });
 
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const vName = validateField(fullNameInput, /^[a-zA-Z\s.]{3,60}$/, 'err-fullName');
     if (!vName && !firstInvalidEl) firstInvalidEl = fullNameInput;
 
-    const vMob = validateField(mobileInput, /^[6-9]\d{9}$/, 'err-mobileNumber');
+    const vMob = validateField(mobileInput, /^\d{10}$/, 'err-mobileNumber');
     if (!vMob && !firstInvalidEl) firstInvalidEl = mobileInput;
 
     const vMail = validateField(emailInput, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'err-emailAddress');
